@@ -1,0 +1,137 @@
+{% extends 'calculadoras/base.html' %}
+{% load static %}
+
+{% block title %}Calculadora de IMC | Índice de Masa Corporal Online{% endblock %}
+
+{% block extra_head %}
+  <meta name="description" content="Calcula tu IMC (Índice de Masa Corporal) gratis y al instante. Conoce si estás en tu peso ideal, sobrepeso u obesidad con esta herramienta de salud.">
+  <meta name="keywords" content="Calculadora IMC, Índice de Masa Corporal, Peso Ideal, Salud, IMC online">
+  <link rel="canonical" href="https://tusitio.com/calculadora/imc/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Calculadora de IMC",
+    "applicationCategory": "HealthApplication",
+    "operatingSystem": "All",
+    "url": "https://tusitio.com/calculadora/imc/",
+    "description": "Herramienta gratuita para calcular tu Índice de Masa Corporal (IMC) y conocer tu peso ideal.",
+    "creator": {
+      "@type": "Person",
+      "name": "Jesus Alberto Camelo Mejía"
+    }
+  }
+  </script>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center" data-aos="fade-up">
+    <div class="col-lg-6">
+        <div class="card shadow-lg border-0 rounded-4 p-4 bg-white">
+            <div class="text-center mb-4">
+                <i class="bi bi-body-text fs-1 text-primary"></i>
+                <h1 class="fw-bold mt-2">Calculadora de IMC</h1>
+                <p class="text-muted fs-6">Descubre si estás en tu peso ideal con el Índice de Masa Corporal (IMC).</p>
+            </div>
+
+            <!-- Bloque para Google Adsense (opcional si ya tienes la cuenta aprobada) -->
+            <div class="text-center my-3">
+                <!-- Coloca tu código AdSense aquí -->
+                <!-- Ejemplo:
+                <ins class="adsbygoogle"
+                     style="display:block"
+                     data-ad-client="ca-pub-XXXXXXXXXXXXXXX"
+                     data-ad-slot="YYYYYYYYYYY"
+                     data-ad-format="auto"
+                     data-full-width-responsive="true"></ins>
+                <script>
+                     (adsbygoogle = window.adsbygoogle || []).push({});
+                </script>
+                -->
+            </div>
+
+            <form id="imcForm" novalidate>
+                <div class="mb-3">
+                    <label for="peso" class="form-label">
+                        <i class="bi bi-person-fill me-2 text-primary"></i>Peso (kg)
+                    </label>
+                    <input type="number" step="0.1" class="form-control form-control-lg" id="peso" placeholder="Ej. 70.5" required>
+                </div>
+                <div class="mb-4">
+                    <label for="altura" class="form-label">
+                        <i class="bi bi-rulers me-2 text-primary"></i>Altura (cm)
+                    </label>
+                    <input type="number" class="form-control form-control-lg" id="altura" placeholder="Ej. 175" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 btn-lg">
+                    <i class="bi bi-calculator me-2"></i>Calcular IMC
+                </button>
+            </form>
+
+            <div id="resultado" class="alert mt-4 text-center d-none">
+                <h2 class="mb-3 fs-4"><i class="bi bi-activity"></i> Resultado</h2>
+                <p class="fs-5">Tu IMC es: <span id="imc-valor" class="fw-bold fs-4"></span></p>
+                <p class="fs-5">Categoría: <span id="imc-categoria" class="fw-bold fs-5"></span></p>
+            </div>
+
+            <section class="mt-4">
+                <h3 class="fs-5">¿Qué es el IMC?</h3>
+                <p class="text-muted small">
+                    El Índice de Masa Corporal (IMC) es un cálculo que permite evaluar si tu peso está en proporción con tu altura. Esta herramienta es útil para identificar riesgos relacionados con el sobrepeso o la desnutrición.
+                </p>
+            </section>
+
+            <section class="mt-3">
+                <h3 class="fs-6">Categorías IMC según la OMS</h3>
+                <ul class="small text-muted">
+                    <li>Menor a 18.5: Bajo peso</li>
+                    <li>18.5 - 24.9: Peso normal</li>
+                    <li>25.0 - 29.9: Sobrepeso</li>
+                    <li>30.0 o más: Obesidad</li>
+                </ul>
+            </section>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/imc.js' %}"></script>
+<script>
+document.getElementById('imcForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+
+    const peso = parseFloat(document.getElementById('peso').value);
+    const alturaCm = parseFloat(document.getElementById('altura').value);
+    const alturaM = alturaCm / 100;
+    const imc = peso / (alturaM * alturaM);
+    const resultado = document.getElementById('resultado');
+    const valor = document.getElementById('imc-valor');
+    const categoria = document.getElementById('imc-categoria');
+
+    valor.textContent = imc.toFixed(2);
+
+    let clasificacion = '';
+    let clase = 'alert-info';
+
+    if (imc < 18.5) {
+        clasificacion = 'Bajo peso';
+        clase = 'alert-warning';
+    } else if (imc < 24.9) {
+        clasificacion = 'Peso normal';
+        clase = 'alert-success';
+    } else if (imc < 29.9) {
+        clasificacion = 'Sobrepeso';
+        clase = 'alert-warning';
+    } else {
+        clasificacion = 'Obesidad';
+        clase = 'alert-danger';
+    }
+
+    categoria.textContent = clasificacion;
+    resultado.className = `alert ${clase} mt-4 text-center`;
+    resultado.classList.remove('d-none');
+});
+</script>
+{% endblock %}

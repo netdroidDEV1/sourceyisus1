@@ -1,0 +1,228 @@
+{% extends 'calculadoras/base.html' %}
+{% load static %}
+
+{% block title %}Edad Gestacional | Calculadoras Médicas{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h2 class="mb-0"><i class="bi bi-calendar-heart me-2"></i>Calculadora de Edad Gestacional</h2>
+                </div>
+
+                <div class="card-body p-4">
+                    <form id="gestacionForm" method="post" novalidate>
+                        {% csrf_token %}
+
+                        <!-- Método de Cálculo -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-3">Método de cálculo:</label>
+                            <div class="btn-group-vertical w-100" role="group">
+                                {% for radio in form.metodo %}
+                                <div class="btn-group">
+                                    {{ radio.tag }}
+                                    <label for="{{ radio.id_for_label }}" class="btn btn-outline-primary text-start d-flex align-items-center">
+                                        <i class="bi bi-{{ radio.choice_label|lower }} me-2"></i>{{ radio.choice_label }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- FUM -->
+                        <div id="fumFields" class="mb-4">
+                            <div class="form-floating">
+                                <input type="date" name="{{ form.fum.name }}" id="{{ form.fum.id_for_label }}" class="form-control{% if form.fum.errors %} is-invalid{% endif %}" value="{{ form.fum.value|default:'' }}">
+                                <label for="{{ form.fum.id_for_label }}" class="form-label">
+                                    <i class="bi bi-calendar-date me-2"></i>Fecha Última Menstruación (FUM)
+                                </label>
+                                {% if form.fum.errors %}<div class="invalid-feedback">{{ form.fum.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Ecografía -->
+                        <div id="ecoFields" class="mb-4 d-none">
+                            <div class="form-floating">
+                                <input type="number" name="{{ form.longitud_embrion.name }}" id="{{ form.longitud_embrion.id_for_label }}" class="form-control{% if form.longitud_embrion.errors %} is-invalid{% endif %}" value="{{ form.longitud_embrion.value|default:'' }}" step="0.1" min="2" max="100">
+                                <label for="{{ form.longitud_embrion.id_for_label }}" class="form-label">
+                                    <i class="bi bi-rulers me-2"></i>Longitud Cráneo-Rabadilla (mm)
+                                </label>
+                                {% if form.longitud_embrion.errors %}<div class="invalid-feedback">{{ form.longitud_embrion.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 py-3 mt-3">
+                            <i class="bi bi-calculator me-2"></i>Calcular Edad Gestacional
+                        </button>
+                    </form>
+
+                    <!-- Contenedor para resultados -->
+                    <div id="resultadoContainer" class="mt-4 {% if not resultado %}d-none{% endif %}">
+                        <div class="card border-success mb-3">
+                            <div class="card-header bg-success text-white">
+                                <i class="bi bi-calendar-heart"></i> Resultados
+                            </div>
+                            <div class="card-body" id="resultadoContent">
+                                {% if resultado %}
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h5 class="card-title">Edad Gestacional: {{ resultado.semanas }}</h5>
+                                        <p class="card-text">Fecha Probable de Parto: {{ resultado.fpp }}</p>
+                                        <div class="alert alert-info">Próximo control recomendado: {{ resultado.proximo_control }}</div>
+                                        <hr>
+                                        <canvas id="graficoCrecimiento" height="200"></canvas>
+                                    </div>
+                                    <div class="col-md-6">
+                                        {% if resultado.imagen_url %}
+                                        <div class="text-center">
+                                            <h5 class="mb-3">Resumen Visual</h5>
+                                            <a href="{{ resultado.imagen_url }}" data-lightbox="gestacion-image" data-title="Edad Gestacional">
+                                                <img src="{{ resultado.imagen_url }}" alt="Resumen de edad gestacional" class="img-fluid rounded shadow">
+                                            </a>
+                                            <div class="mt-2">
+                                                <a href="{{ resultado.imagen_url }}" download class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-download"></i> Descargar Imagen
+                                                </a>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Incluir Chart.js y Lightbox2 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/css/lightbox.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const metodoRadios = document.querySelectorAll('input[name="metodo"]');
+    const fumFields = document.getElementById('fumFields');
+    const ecoFields = document.getElementById('ecoFields');
+    const resultadoContainer = document.getElementById('resultadoContainer');
+    const resultadoContent = document.getElementById('resultadoContent');
+
+    // Configurar lightbox
+    lightbox.option({
+        'resizeDuration': 200,
+        'wrapAround': true,
+        'disableScrolling': true,
+        'fitImagesInViewport': true
+    });
+
+    metodoRadios.forEach(radio => {
+        radio.addEventListener('change', function () {
+            const isFUM = this.value === 'FUM';
+            fumFields.classList.toggle('d-none', !isFUM);
+            ecoFields.classList.toggle('d-none', isFUM);
+        });
+    });
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('{{ form.fum.id_for_label }}').max = today;
+
+    const checkedMetodo = document.querySelector('input[name="metodo"]:checked');
+    if (checkedMetodo) {
+        const isFUM = checkedMetodo.value === 'FUM';
+        fumFields.classList.toggle('d-none', !isFUM);
+        ecoFields.classList.toggle('d-none', isFUM);
+    }
+
+    document.getElementById('gestacionForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+
+        try {
+            const response = await fetch("{% url 'edad-gestantes' %}", {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            });
+
+            if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+
+            const data = await response.json();
+            if (data.error) {
+                resultadoContainer.classList.remove('d-none');
+                resultadoContent.innerHTML = `<div class='alert alert-danger'>${data.error}</div>`;
+            } else {
+                resultadoContainer.classList.remove('d-none');
+                resultadoContent.innerHTML = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="card-title">Edad Gestacional: ${data.semanas}</h5>
+                            <p class="card-text">Fecha Probable de Parto: ${data.fpp}</p>
+                            <div class="alert alert-info">Próximo control recomendado: ${data.proximo_control}</div>
+                            <hr>
+                            <canvas id="graficoCrecimiento" height="200"></canvas>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-center">
+                                <h5 class="mb-3">Resumen Visual</h5>
+                                <a href="${data.imagen_url}" data-lightbox="gestacion-image" data-title="Edad Gestacional">
+                                    <img src="${data.imagen_url}" alt="Resumen de edad gestacional" class="img-fluid rounded shadow">
+                                </a>
+                                <div class="mt-2">
+                                    <a href="${data.imagen_url}" download class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-download"></i> Descargar Imagen
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    const ctx = document.getElementById('graficoCrecimiento').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: data.grafico.labels,
+                            datasets: [
+                                {
+                                    label: 'Crecimiento fetal estimado (mm)',
+                                    data: data.grafico.valores,
+                                    borderColor: 'rgba(75, 192, 192, 1)',
+                                    tension: 0.4,
+                                    fill: false
+                                }
+                            ]
+                        },
+                        options: {
+                            scales: {
+                                x: {
+                                    title: { display: true, text: 'Semana gestacional' }
+                                },
+                                y: {
+                                    title: { display: true, text: 'Longitud CRL (mm)' },
+                                    beginAtZero: false
+                                }
+                            }
+                        }
+                    });
+                }, 100);
+            }
+        } catch (error) {
+            resultadoContainer.classList.remove('d-none');
+            resultadoContent.innerHTML = `<div class='alert alert-danger'>${error.message}</div>`;
+        }
+    });
+});
+</script>
+{% endblock %}

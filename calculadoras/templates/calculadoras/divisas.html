@@ -1,0 +1,130 @@
+{% extends 'calculadoras/base.html' %}
+{% load static %}
+
+{% block title %}Calculadora de Divisas | Conversor de Monedas Actualizado{% endblock %}
+
+{% block extra_head %}
+  <meta name="description" content="Convierte divisas entre USD, EUR, MXN, ARS, y más con tasas actualizadas. Herramienta confiable y gratuita.">
+  <meta name="keywords" content="calculadora de divisas, conversor de monedas, tasas de cambio, cambio de divisa, dólar a euro, peso argentino, yen japonés">
+  <link rel="canonical" href="https://tusitio.com/calculadora/divisas/">
+
+  <!-- Open Graph para compartir en redes -->
+  <meta property="og:title" content="Calculadora de Divisas – Conversor actualizado en línea">
+  <meta property="og:description" content="Herramienta gratuita para convertir monedas con tasas de cambio actualizadas. Soporta dólar, euro, peso, libra y más.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  <meta property="og:image" content="{% static 'img/divisas-og-image.png' %}">
+
+  <!-- Datos estructurados en JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FinancialProduct",
+    "name": "Calculadora de Divisas",
+    "description": "Herramienta gratuita y precisa para convertir divisas como dólar, euro, peso, yen, y más, usando tasas de cambio en tiempo real.",
+    "url": "{{ request.build_absolute_uri }}",
+    "applicationCategory": "FinanceApplication",
+    "inLanguage": "es",
+    "creator": {
+      "@type": "Person",
+      "name": "Jesus Alberto Camelo Mejía",
+      "url": "https://tusitio.com"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+{% endblock %}
+
+{% block content %}
+<section class="row justify-content-center" data-aos="fade-up">
+    <div class="col-lg-7">
+        <div class="card shadow-lg border-0 rounded-4 p-4 bg-white" style="backdrop-filter: blur(10px);">
+            <header class="text-center mb-4">
+                <i class="bi bi-currency-exchange fs-1 text-primary" aria-hidden="true"></i>
+                <h1 class="fw-bold mt-2 h2">Calculadora de Divisas</h1>
+                <p class="text-muted">Convierte entre diferentes monedas con la tasa de cambio actual.</p>
+            </header>
+
+            <!-- Espacio para anuncios (Google AdSense) -->
+            <div class="text-center mb-3">
+                <!-- 
+                <ins class="adsbygoogle"
+                     style="display:block"
+                     data-ad-client="ca-pub-XXXXXXXXXXXXXXX"
+                     data-ad-slot="YYYYYYYYYYY"
+                     data-ad-format="auto"
+                     data-full-width-responsive="true"></ins>
+                <script>
+                    (adsbygoogle = window.adsbygoogle || []).push({});
+                </script>
+                -->
+            </div>
+
+            <form id="divisasForm" novalidate aria-label="Formulario para convertir divisas">
+                <div class="mb-3">
+                    <label for="monto" class="form-label">Monto</label>
+                    <input type="number" step="0.01" class="form-control form-control-lg" id="monto" placeholder="Ej. 100" required aria-required="true">
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="monedaOrigen" class="form-label">De</label>
+                        <select class="form-select form-select-lg" id="monedaOrigen" required aria-required="true">
+                            <option value="USD">💵 USD - Dólar</option>
+                            <option value="EUR">💶 EUR - Euro</option>
+                            <option value="GBP">💷 GBP - Libra</option>
+                            <option value="JPY">💴 JPY - Yen</option>
+                            <option value="MXN">🇲🇽 MXN - Peso Mexicano</option>
+                            <option value="ARS">🇦🇷 ARS - Peso Argentino</option>
+                            <option value="BRL">🇧🇷 BRL - Real</option>
+                            <option value="CLP">🇨🇱 CLP - Peso Chileno</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="monedaDestino" class="form-label">A</label>
+                        <select class="form-select form-select-lg" id="monedaDestino" required aria-required="true">
+                            <option value="USD">💵 USD - Dólar</option>
+                            <option value="EUR" selected>💶 EUR - Euro</option>
+                            <option value="GBP">💷 GBP - Libra</option>
+                            <option value="JPY">💴 JPY - Yen</option>
+                            <option value="MXN">🇲🇽 MXN - Peso Mexicano</option>
+                            <option value="ARS">🇦🇷 ARS - Peso Argentino</option>
+                            <option value="BRL">🇧🇷 BRL - Real</option>
+                            <option value="CLP">🇨🇱 CLP - Peso Chileno</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 btn-lg" aria-label="Convertir divisas">
+                    <i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Convertir
+                </button>
+            </form>
+
+            <div id="resultado" class="alert alert-success mt-4 text-center d-none" role="status" aria-live="polite">
+                <h2 class="mb-2 h4">💰 Resultado</h2>
+                <p class="mb-0">
+                    <span id="monto-origen" class="fw-bold"></span> 
+                    <span id="moneda-origen" class="fw-bold"></span> =
+                    <span id="monto-destino" class="fw-bold text-success fs-5"></span> 
+                    <span id="moneda-destino" class="fw-bold"></span>
+                </p>
+                <p class="small text-muted mt-2">
+                    Tasa actual: 1 <span id="moneda-base"></span> = <span id="tasa-cambio"></span> <span id="moneda-objetivo"></span>
+                </p>
+            </div>
+
+            <div id="error" class="alert alert-danger mt-3 text-center d-none" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i> 
+                <span id="mensaje-error">Hubo un problema al convertir divisas.</span>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/divisas.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends 'calculadoras/base.html' %}
+{% load static %}
+
+{% block title %}Calculadora de Calorías Diarias | Cuántas Calorías Necesito{% endblock %}
+
+{% block extra_head %}
+  <meta name="description" content="Descubre cuántas calorías necesitas consumir diariamente según tu sexo, edad, peso, altura y nivel de actividad física.">
+  <meta name="keywords" content="calculadora de calorías, cuántas calorías necesito, calorías diarias, metabolismo basal, TMB, requerimiento calórico">
+  <link rel="canonical" href="https://tusitio.com/calculadora/calorias/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Calculadora de Calorías Diarias",
+    "url": "https://tusitio.com/calculadora/calorias/",
+    "description": "Calculadora online para estimar cuántas calorías necesitas consumir al día según edad, sexo, peso, altura y actividad física.",
+    "applicationCategory": "HealthApplication",
+    "operatingSystem": "All",
+    "creator": {
+      "@type": "Person",
+      "name": "Jesus Alberto Camelo Mejía",
+      "url": "https://tusitio.com"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "inLanguage": "es",
+    "image": "https://tusitio.com/static/img/calorias-og-image.jpg"
+  }
+  </script>
+{% endblock %}
+
+
+{% block content %}
+<div class="row mt-5">
+    <div class="col-md-8 col-lg-6 mx-auto">
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-success text-white text-center py-3 rounded-top">
+                <h1><i class="bi bi-fire"></i> Calculadora de Calorías Diarias</h1>
+                <p class="mb-0 small">Descubre cuántas calorías necesitas al día según tu perfil</p>
+            </div>
+            <div class="card-body p-4">
+
+                <!-- Bloque de Google AdSense -->
+                <div class="text-center mb-4">
+                    <!-- 
+                    <ins class="adsbygoogle"
+                        style="display:block"
+                        data-ad-client="ca-pub-XXXXXXXXXXXXXXX"
+                        data-ad-slot="YYYYYYYYYYY"
+                        data-ad-format="auto"
+                        data-full-width-responsive="true"></ins>
+                    <script>
+                        (adsbygoogle = window.adsbygoogle || []).push({});
+                    </script>
+                    -->
+                </div>
+
+                <form id="caloriasForm" novalidate>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Sexo</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="sexo" id="hombre" value="hombre" checked>
+                                <label class="form-check-label" for="hombre">Hombre</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="sexo" id="mujer" value="mujer">
+                                <label class="form-check-label" for="mujer">Mujer</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input type="number" class="form-control" id="edad" placeholder="Edad" required>
+                        <label for="edad">Edad (años)</label>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input type="number" step="0.1" class="form-control" id="peso" placeholder="Peso" required>
+                        <label for="peso">Peso (kg)</label>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input type="number" class="form-control" id="altura" placeholder="Altura" required>
+                        <label for="altura">Altura (cm)</label>
+                    </div>
+
+                    <div class="form-floating mb-4">
+                        <select class="form-select" id="actividad" required>
+                            <option value="1.2">Sedentario (poco o ningún ejercicio)</option>
+                            <option value="1.375">Ligera (ejercicio ligero 1-3 días/semana)</option>
+                            <option value="1.55" selected>Moderada (ejercicio moderado 3-5 días/semana)</option>
+                            <option value="1.725">Intensa (ejercicio intenso 6-7 días/semana)</option>
+                            <option value="1.9">Muy intensa (ejercicio muy intenso y trabajo físico)</option>
+                        </select>
+                        <label for="actividad">Nivel de actividad</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 py-2">
+                        <i class="bi bi-calculator-fill me-2"></i> Calcular calorías
+                    </button>
+                </form>
+
+                <div id="resultado" class="mt-4 alert alert-success text-center d-none" role="alert">
+                    <h2><i class="bi bi-check-circle-fill me-2"></i> Resultado</h2>
+                    <p class="mb-0">Tu requerimiento calórico diario es:</p>
+                    <p class="fs-4 fw-bold text-success mb-0"><span id="calorias"></span> kcal</p>
+                </div>
+
+                <section class="mt-4">
+                    <h3 class="fs-5">¿Cómo funciona esta calculadora de calorías?</h3>
+                    <p class="text-muted small">
+                        Se basa en la fórmula de Harris-Benedict para calcular tu metabolismo basal (TMB) y luego lo ajusta según tu nivel de actividad física para estimar cuántas calorías necesitas al día.
+                    </p>
+                </section>
+
+                <section class="mt-3">
+                    <h3 class="fs-6">¿Por qué es importante conocer tu requerimiento calórico?</h3>
+                    <ul class="small text-muted">
+                        <li>Te ayuda a mantener un peso saludable.</li>
+                        <li>Es útil para definir objetivos como perder grasa o ganar músculo.</li>
+                        <li>Evita el sobreentrenamiento o la desnutrición.</li>
+                    </ul>
+                </section>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<script src="{% static 'js/calorias.js' %}"></script>
+{% endblock %}

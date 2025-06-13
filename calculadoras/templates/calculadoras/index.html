@@ -1,0 +1,46 @@
+{% extends 'calculadoras/base.html' %}
+
+{% block title %}Inicio{% endblock %}
+
+{% block extra_head %}
+    <meta name="description" content="Calculadoras en línea gratuitas para IMC, préstamos, calorías, edad y divisas. Rápido, fácil y preciso.">
+    <meta property="og:title" content="Calculadoras Web – Herramientas en línea para tu salud y finanzas">
+    <meta property="og:description" content="Calcula tu IMC, necesidades calóricas, pagos de préstamos, edad exacta y más con nuestras calculadoras gratuitas.">
+{% endblock %}
+
+{% block content %}
+<section class="row">
+    <div class="col-md-8 mx-auto text-center">
+        <h1 class="display-4 mb-4">Calculadoras Web</h1>
+        <p class="lead">Selecciona la calculadora que necesitas:</p>
+    </div>
+</section>
+
+<!-- Anuncio display opcional -->
+{# <div class="row justify-content-center my-4">
+    <div class="col-md-10 text-center">
+        <ins class="adsbygoogle"
+            style="display:block"
+            data-ad-client="ca-pub-XXXXXXXXXXXX"
+            data-ad-slot="YYYYYYYYYY"
+            data-ad-format="auto"
+            data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+</div>
+#}
+
+<section class="row mt-5">
+    {% for calc in calculators %}
+    <article class="col-md-4 mb-4">
+        <div class="card h-100 shadow">
+            <div class="card-body">
+                <h3 class="card-title h5"><i class="bi {{ calc.icon }}"></i> {{ calc.title }}</h3>
+                <p class="card-text">{{ calc.description }}</p>
+                <a href="{% url calc.url_name %}" class="btn btn-primary">Usar calculadora</a>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% endblock %}
