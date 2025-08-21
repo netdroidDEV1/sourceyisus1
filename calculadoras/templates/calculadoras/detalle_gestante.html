@@ -1,0 +1,166 @@
+{% extends 'calculadoras/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>{{ gestante.nombre_completo }}</h2>
+        <div>
+            <a href="{% url 'calculadoras:agregar_control' gestante.id %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Agregar Control
+            </a>
+            <a href="{% url 'calculadoras:exportar_pdf' gestante.id %}" class="btn btn-success">
+                <i class="fas fa-file-pdf"></i> Exportar PDF
+            </a>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-info-circle"></i> Información Básica
+                </div>
+                <div class="card-body">
+                    <p><strong>Fecha de nacimiento:</strong> {{ gestante.fecha_nacimiento }}</p>
+                    <p><strong>Teléfono:</strong> {{ gestante.telefono|default:"No registrado" }}</p>
+                    <p><strong>Email:</strong> {{ gestante.email|default:"No registrado" }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-chart-line"></i> Resumen
+                </div>
+                <div class="card-body">
+                    <p><strong>Total controles:</strong> {{ controles.count }}</p>
+                    {% if controles %}
+                    <p><strong>Último control:</strong> {{ controles.0.fecha_control }}</p>
+                    <p><strong>Último peso:</strong> {{ controles.0.peso }} kg</p>
+                    <p><strong>Edad gestacional:</strong> {{ controles.0.edad_gestacional_semanas }} semanas</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="fas fa-history"></i> Historial de Controles
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Peso (kg)</th>
+                            <th>IMC</th>
+                            <th>Clasificación</th>
+                            <th>Edad Gest.</th>
+                            <th>FPP</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for control in controles %}
+                        <tr>
+                            <td>{{ control.fecha_control|date:"d/m/Y" }}</td>
+                            <td>{{ control.peso }}</td>
+                            <td>{{ control.imc|floatformat:1 }}</td>
+                            <td>
+                                <span class="badge 
+                                    {% if control.clasificacion_imc == 'Bajo peso' %}bg-warning
+                                    {% elif control.clasificacion_imc == 'Normal' %}bg-success
+                                    {% elif control.clasificacion_imc == 'Sobrepeso' %}bg-warning text-dark
+                                    {% else %}bg-danger
+                                    {% endif %}">
+                                    {{ control.clasificacion_imc }}
+                                </span>
+                            </td>
+                            <td>{{ control.edad_gestacional_semanas }}+{{ control.edad_gestacional_dias }} semanas</td>
+                            <td>{{ control.fpp|date:"d/m/Y" }}</td>
+                            <td>
+                                <a href="#" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center">No hay controles registrados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-chart-bar"></i> Evolución
+        </div>
+        <div class="card-body">
+            <canvas id="pesoChart" height="100"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('pesoChart').getContext('2d');
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ fechas|safe }},
+            datasets: [
+                {
+                    label: 'Peso (kg)',
+                    data: {{ pesos|safe }},
+                    borderColor: 'rgb(75, 192, 192)',
+                    tension: 0.1,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'IMC',
+                    data: {{ imcs|safe }},
+                    borderColor: 'rgb(255, 99, 132)',
+                    tension: 0.1,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: 'Peso (kg)'
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: 'IMC'
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

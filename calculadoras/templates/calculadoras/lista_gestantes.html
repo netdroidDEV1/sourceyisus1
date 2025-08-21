@@ -1,0 +1,25 @@
+{% extends 'calculadoras/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Gestantes Registradas</h2>
+    <a href="{% url 'calculadoras:nueva_gestante' %}" class="btn btn-primary mb-3">
+        <i class="fas fa-plus"></i> Nueva Gestante
+    </a>
+    
+    <div class="list-group">
+        {% for gestante in gestantes %}
+        <a href="{% url 'calculadoras:detalle_gestante' gestante.id %}" class="list-group-item list-group-item-action">
+            <div class="d-flex w-100 justify-content-between">
+                <h5 class="mb-1">{{ gestante.nombre_completo }}</h5>
+                <small>Registrada el {{ gestante.fecha_registro|date:"d/m/Y" }}</small>
+            </div>
+            <p class="mb-1">Fecha de nacimiento: {{ gestante.fecha_nacimiento }}</p>
+            <small>Controles: {{ gestante.controles.count }}</small>
+        </a>
+        {% empty %}
+        <div class="alert alert-info">No hay gestantes registradas aún.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

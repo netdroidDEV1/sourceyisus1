@@ -10,7 +10,7 @@ SECRET_KEY = 'django-insecure-tu-clave-secreta-aqui'  # En producción usa una c
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True  # En producción cambiar a False
 
-ALLOWED_HOSTS = []  # En producción agregar los dominios permitidos
+ALLOWED_HOSTS = ["*"]  # En producción agregar los dominios permitidos
 
 # Application definition
 INSTALLED_APPS = [
@@ -53,13 +53,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'calculadoras_django.wsgi.application'
 
-# Database
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [

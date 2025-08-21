@@ -1,0 +1,115 @@
+{% extends 'calculadoras/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Agregar Control Prenatal</h2>
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-user"></i> Gestante: {{ gestante.nombre_completo }}
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.fecha_control.label_tag }}
+                            {{ form.fecha_control }}
+                            {% if form.fecha_control.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.fecha_control.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.fum.label_tag }}
+                            {{ form.fum }}
+                            {% if form.fum.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.fum.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            {{ form.peso.label_tag }}
+                            <div class="input-group">
+                                {{ form.peso }}
+                                <span class="input-group-text">kg</span>
+                            </div>
+                            {% if form.peso.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.peso.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            {{ form.talla.label_tag }}
+                            <div class="input-group">
+                                {{ form.talla }}
+                                <span class="input-group-text">cm</span>
+                            </div>
+                            {% if form.talla.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.talla.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            {{ form.presion_arterial.label_tag }}
+                            {{ form.presion_arterial }}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group mb-3">
+                    {{ form.notas.label_tag }}
+                    {{ form.notas }}
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Guardar Control
+                </button>
+                <a href="{% url 'calculadoras:detalle_gestante' gestante.id %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Cancelar
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Validación básica del formulario
+    document.querySelector('form').addEventListener('submit', function(e) {
+        let valid = true;
+        
+        // Validar peso
+        const peso = parseFloat(document.getElementById('id_peso').value);
+        if (peso < 30 || peso > 150) {
+            alert('El peso debe estar entre 30kg y 150kg');
+            valid = false;
+        }
+        
+        // Validar talla
+        const talla = parseInt(document.getElementById('id_talla').value);
+        if (talla < 120 || talla > 220) {
+            alert('La talla debe estar entre 120cm y 220cm');
+            valid = false;
+        }
+        
+        if (!valid) {
+            e.preventDefault();
+        }
+    });
+</script>
+{% endblock %}

@@ -8,9 +8,10 @@ def index(request):
         {"title": "Edad", "description": "Calcula tu edad exacta en años, meses y días.", "icon": "bi-calendar", "url_name": "edad"},
         {"title": "Divisas", "description": "Convierte entre diferentes monedas con tasas actualizadas.", "icon": "bi-currency-exchange", "url_name": "divisas"},
         {"title": "Edad Gestacional", "description": "Calcula la edad gestacional y la fecha probable de parto.", "icon": "bi-clipboard2-pulse", "url_name": "edad-gestantes"},
+        # Agrega esta nueva calculadora
+        {"title": "Seguimiento Gestantes", "description": "Sistema completo para seguimiento prenatal con exportación a PDF.", "icon": "bi-clipboard2-heart", "url_name": "lista_gestantes"},
     ]
     return render(request, "calculadoras/index.html", {"calculators": calculators})
-
 
 def imc(request):
     return render(request, 'calculadoras/imc.html')
@@ -409,3 +410,284 @@ def edadGestantes(request):
         form = GestacionForm()
     
     return render(request, 'calculadoras/edadGestantes.html', {'form': form})
+
+from django.shortcuts import render, redirect, HttpResponse
+from django.http import JsonResponse
+from .forms import GestacionForm, GestanteForm, ControlPrenatalForm
+from datetime import date, datetime, timedelta
+from dateutil.relativedelta import relativedelta
+import math
+from PIL import Image, ImageDraw, ImageFont
+import textwrap
+import os
+from django.conf import settings
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import letter
+from reportlab.lib import colors
+from reportlab.platypus import Table, TableStyle
+
+# Almacenamiento temporal en memoria
+gestantes_data = []
+controles_data = []
+gestante_counter = 1
+control_counter = 1
+
+# ============ FUNCIONES AUXILIARES ============
+def _calcular_imc(peso, talla):
+    """Calcula el IMC y su clasificación"""
+    talla_metros = talla / 100
+    imc = peso / (talla_metros ** 2)
+    
+    if imc < 18.5:
+        clasificacion = "Bajo peso"
+    elif 18.5 <= imc < 25:
+        clasificacion = "Normal"
+    elif 25 <= imc < 30:
+        clasificacion = "Sobrepeso"
+    else:
+        clasificacion = "Obesidad"
+    
+    return round(imc, 1), clasificacion
+
+def _calcular_edad_gestacional(fecha_control, fum):
+    """Calcula la edad gestacional en semanas y días"""
+    diferencia = fecha_control - fum
+    semanas, dias = divmod(diferencia.days, 7)
+    fpp = fum + timedelta(days=280)
+    return semanas, dias, fpp
+
+# ... (vistas simples como imc, prestamos, etc. se mantienen igual) ...
+
+# ============ GESTANTES (SIN BASE DE DATOS) ============
+def lista_gestantes(request):
+    """Lista todas las gestantes registradas"""
+    return render(request, 'calculadoras/lista_gestantes.html', {
+        'gestantes': sorted(gestantes_data, key=lambda x: x['fecha_registro'], reverse=True)
+    })
+
+def detalle_gestante(request, gestante_id):
+    """Muestra el detalle de una gestante y sus controles"""
+    try:
+        gestante = next(g for g in gestantes_data if g['id'] == int(gestante_id))
+    except StopIteration:
+        return HttpResponse("Gestante no encontrada", status=404)
+    
+    controles = [c for c in controles_data if c['gestante_id'] == int(gestante_id)]
+    
+    return render(request, 'calculadoras/detalle_gestante.html', {
+        'gestante': gestante,
+        'controles': sorted(controles, key=lambda x: x['fecha_control']),
+        'fechas': [c['fecha_control'].strftime('%Y-%m-%d') for c in controles],
+        'pesos': [float(c['peso']) for c in controles],
+        'imcs': [float(c['imc']) for c in controles]
+    })
+
+def agregar_control(request, gestante_id):
+    """Agrega un nuevo control prenatal"""
+    try:
+        gestante = next(g for g in gestantes_data if g['id'] == int(gestante_id))
+    except StopIteration:
+        return HttpResponse("Gestante no encontrada", status=404)
+
+    if request.method == 'POST':
+        form = ControlPrenatalForm(request.POST)
+        if form.is_valid():
+            global control_counter
+            
+            # Calcular valores derivados
+            imc, clasificacion = _calcular_imc(
+                form.cleaned_data['peso'], 
+                form.cleaned_data['talla']
+            )
+            
+            semanas, dias, fpp = _calcular_edad_gestacional(
+                form.cleaned_data['fecha_control'],
+                form.cleaned_data['fum']
+            )
+            
+            # Crear control
+            control = {
+                'id': control_counter,
+                'gestante_id': int(gestante_id),
+                'fecha_control': form.cleaned_data['fecha_control'],
+                'peso': form.cleaned_data['peso'],
+                'talla': form.cleaned_data['talla'],
+                'fum': form.cleaned_data['fum'],
+                'presion_arterial': form.cleaned_data.get('presion_arterial', ''),
+                'notas': form.cleaned_data.get('notas', ''),
+                'imc': imc,
+                'clasificacion_imc': clasificacion,
+                'edad_gestacional_semanas': semanas,
+                'edad_gestacional_dias': dias,
+                'fpp': fpp
+            }
+            
+            controles_data.append(control)
+            control_counter += 1
+            return redirect('detalle_gestante', gestante_id=gestante_id)
+    else:
+        form = ControlPrenatalForm(initial={
+            'fecha_control': datetime.now().date(),
+            'fum': gestante.get('fum_estimada', datetime.now().date())  # Podemos agregar este campo a la gestante
+        })
+
+    return render(request, 'calculadoras/agregar_control.html', {
+        'form': form,
+        'gestante': gestante
+    })
+
+def nueva_gestante(request):
+    """Crea una nueva gestante"""
+    if request.method == 'POST':
+        form = GestanteForm(request.POST)
+        if form.is_valid():
+            global gestante_counter
+            
+            gestante = {
+                'id': gestante_counter,
+                'nombre_completo': form.cleaned_data['nombre_completo'],
+                'fecha_nacimiento': form.cleaned_data['fecha_nacimiento'],
+                'telefono': form.cleaned_data.get('telefono', ''),
+                'email': form.cleaned_data.get('email', ''),
+                'fecha_registro': datetime.now(),
+                'fum_estimada': None  # Podemos setear esto después
+            }
+            gestantes_data.append(gestante)
+            gestante_counter += 1
+            return redirect('lista_gestantes')
+    else:
+        form = GestanteForm()
+    return render(request, 'calculadoras/nueva_gestante.html', {'form': form})
+
+def exportar_pdf(request, gestante_id):
+    """Genera un PDF con el historial completo de la gestante"""
+    try:
+        gestante = next(g for g in gestantes_data if g['id'] == int(gestante_id))
+    except StopIteration:
+        return HttpResponse("Gestante no encontrada", status=404)
+    
+    # Obtener controles ordenados por fecha
+    controles = sorted(
+        [c for c in controles_data if c['gestante_id'] == int(gestante_id)],
+        key=lambda x: x['fecha_control']
+    )
+    
+    # Configurar la respuesta HTTP
+    response = HttpResponse(content_type='application/pdf')
+    filename = f"historial_{gestante['nombre_completo'].replace(' ', '_')}.pdf"
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+    # Crear el documento PDF
+    p = canvas.Canvas(response, pagesize=letter)
+    width, height = letter
+
+    # Estilos
+    p.setFont("Helvetica-Bold", 16)
+    p.drawString(100, height - 50, f"Historial Prenatal: {gestante['nombre_completo']}")
+    p.setFont("Helvetica", 12)
+    p.drawString(100, height - 80, f"Fecha de nacimiento: {gestante['fecha_nacimiento'].strftime('%d/%m/%Y')}")
+    p.drawString(100, height - 100, f"Teléfono: {gestante.get('telefono', 'No registrado')}")
+    p.drawString(100, height - 120, f"Email: {gestante.get('email', 'No registrado')}")
+    p.drawString(100, height - 140, f"Fecha de generación: {datetime.now().strftime('%d/%m/%Y %H:%M')}")
+
+    # Tabla de controles
+    data = [
+        ['Fecha Control', 'Peso (kg)', 'Talla (cm)', 'IMC', 'Clasificación', 'Edad Gestacional']
+    ]
+    
+    for control in controles:
+        data.append([
+            control['fecha_control'].strftime('%d/%m/%Y'),
+            f"{control['peso']:.1f}",
+            str(control['talla']),
+            f"{control['imc']:.1f}",
+            control['clasificacion_imc'],
+            f"{control['edad_gestacional_semanas']}+{control['edad_gestacional_dias']}"
+        ])
+
+    # Crear y estilizar la tabla
+    table = Table(data, colWidths=[80, 60, 60, 60, 90, 80])
+    table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#4472C4')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#D9E1F2')),
+        ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#7F7F7F')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+    ]))
+
+    # Posicionar la tabla en el PDF
+    table.wrapOn(p, width - 100, height)
+    table.drawOn(p, 50, height - 300)
+
+    # Gráfico de progreso de peso (solo si hay controles con semanas > 0)
+    if controles:
+        semanas = [c['edad_gestacional_semanas'] for c in controles if c['edad_gestacional_semanas'] > 0]
+        pesos = [c['peso'] for c in controles if c['edad_gestacional_semanas'] > 0]
+        
+        if semanas:  # Solo dibujar el gráfico si hay semanas válidas
+            p.setFont("Helvetica-Bold", 14)
+            p.drawString(100, height - 320, "Progreso de Peso:")
+            
+            max_semanas = max(semanas) if semanas else 1  # Evitar división por cero
+            max_peso = max(pesos) if pesos else 100
+            min_peso = min(pesos) if pesos else 40
+
+            # Configurar área del gráfico
+            x_start, y_start = 100, height - 420
+            graph_width, graph_height = 400, 150
+
+            # Ejes
+            p.line(x_start, y_start, x_start + graph_width, y_start)
+            p.line(x_start, y_start, x_start, y_start + graph_height)
+
+            # Etiquetas
+            p.setFont("Helvetica", 8)
+            p.drawString(x_start - 20, y_start - 10, "0")
+            p.drawString(x_start + graph_width - 10, y_start - 10, f"Sem {max_semanas}")
+            p.drawString(x_start - 30, y_start + graph_height + 5, f"{max_peso} kg")
+            p.drawString(x_start - 30, y_start, f"{min_peso} kg")
+
+            # Dibujar línea de progreso
+            if len(semanas) > 1:
+                for i in range(len(semanas) - 1):
+                    x1 = x_start + (semanas[i] / max_semanas) * graph_width
+                    y1 = y_start + ((pesos[i] - min_peso) / (max_peso - min_peso)) * graph_height
+                    x2 = x_start + (semanas[i+1] / max_semanas) * graph_width
+                    y2 = y_start + ((pesos[i+1] - min_peso) / (max_peso - min_peso)) * graph_height
+
+                    p.line(x1, y1, x2, y2, stroke=True)
+                    p.circle(x1, y1, 3, fill=1)
+                    p.circle(x2, y2, 3, fill=1)
+
+                    # Etiquetas de puntos
+                    if i == 0:  # Primer punto
+                        p.drawString(x1 - 15, y1 - 15, f"{pesos[i]}kg")
+                    if i == len(semanas) - 2:  # Último punto
+                        p.drawString(x2 - 15, y2 - 15, f"{pesos[i+1]}kg")
+
+    # Resumen final
+    p.setFont("Helvetica-Bold", 12)
+    p.drawString(100, 150, "Resumen:")
+    p.setFont("Helvetica", 10)
+    
+    if controles:
+        ultimo_control = controles[-1]
+        p.drawString(100, 130, f"Último control: {ultimo_control['fecha_control'].strftime('%d/%m/%Y')}")
+        
+        if ultimo_control['edad_gestacional_semanas'] > 0:
+            p.drawString(100, 110, f"Edad gestacional actual: {ultimo_control['edad_gestacional_semanas']} semanas")
+            p.drawString(100, 90, f"Fecha probable de parto: {ultimo_control['fpp'].strftime('%d/%m/%Y')}")
+        else:
+            p.drawString(100, 110, "Edad gestacional no registrada")
+    else:
+        p.drawString(100, 130, "No hay controles registrados")
+
+    p.showPage()
+    p.save()
+
+    return response
+    
